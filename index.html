@@ -526,13 +526,14 @@ window.TB_CATALOG = {
   async function createOrder(order) {
     if (sb) {
       if (order.items.some(i => !i.id)) throw new Error("catalogo-nao-sincronizado");
-      const r = await rest("/rest/v1/rpc/create_order", { method: "POST", body: {
+      const r = await rest("/rest/v1/rpc/create_order_with_payment", { method: "POST", body: {
         p_client_token: order.token,
         p_name: order.customer.name, p_phone: order.customer.phone,
         p_order_type: order.type,
         p_items: order.items.map(i => ({ product_id: i.id, quantity: i.qty })),
         p_delivery: order.type === "delivery" ? order.delivery : null,
-        p_notes: order.notes || null
+        p_notes: order.notes || null,
+        p_payment_method: order.payment_method || "cash"
       }});
       if (!r || !r.order_number) throw new Error("resposta-invalida");
       return { number: r.order_number, subtotal: Number(r.subtotal), total: Number(r.total), items: r.items.map(i => ({ name: i.product_name, qty: i.quantity, price: Number(i.unit_price), subtotal: Number(i.subtotal) })), stored: true };
@@ -666,7 +667,7 @@ window.TB_CATALOG = {
   });
 
   /* ---------- carrinho + checkout (4 etapas) ---------- */
-  const form = { name: "", phone: "", type: "pickup", address: "", neighborhood: "", reference: "", instructions: "", notes: "", time: "" };
+  const form = { name: "", phone: "", type: "pickup", address: "", neighborhood: "", reference: "", instructions: "", notes: "", time: "", payment_method: "cash" };
   try { Object.assign(form, JSON.parse(sessionStorage.getItem("tb_form") || "{}")); } catch (e) {}
   const saveForm = () => { try { sessionStorage.setItem("tb_form", JSON.stringify(form)); } catch (e) {} };
   let step = 1, dir = "fwd", submitting = false, doneInfo = null;
@@ -728,6 +729,13 @@ window.TB_CATALOG = {
       pane.innerHTML = `<div class="${cls}">
         <div class="sum-box"><h4>Itens</h4>${L.map(({ p, q }) => `<div class="row" style="color:#e6e1e1"><span>${q}× ${esc(p.name)}</span><span>${fmt(p.price * q)}</span></div>`).join("")}</div>
         <div class="sum-box"><h4>Cliente</h4><p>${esc(form.name)}<br>${esc(form.phone)}</p></div>
+        <div class="sum-box"><h4>Método de pagamento</h4>
+          <label class="payment-choice"><input type="radio" name="payment_method" value="cash" ${form.payment_method === "cash" ? "checked" : ""}> Dinheiro (no levantamento/entrega)</label>
+          <label class="payment-choice"><input type="radio" name="payment_method" value="mpesa" ${form.payment_method === "mpesa" ? "checked" : ""}> M-Pesa</label>
+          <label class="payment-choice"><input type="radio" name="payment_method" value="emola" ${form.payment_method === "emola" ? "checked" : ""}> e-Mola</label>
+          <label class="payment-choice"><input type="radio" name="payment_method" value="bank_transfer" ${form.payment_method === "bank_transfer" ? "checked" : ""}> Transferência bancária</label>
+          <p class="ph">Os dados e instruções para pagamentos electrónicos serão confirmados pelo restaurante no WhatsApp. O pagamento só fica confirmado após verificação.</p>
+        </div>
         <div class="sum-box"><h4>Hora pretendida</h4><p>${esc(form.time || defaultTime())}</p></div>
         <div class="sum-box"><h4>${d ? "Delivery" : "Recolha no restaurante"}</h4><p>${d ? `${esc(form.address)}, ${esc(form.neighborhood)}${form.reference ? "<br>Ref.: " + esc(form.reference) : ""}${form.instructions ? "<br>" + esc(form.instructions) : ""}` : "Levantas o pedido no restaurante."}</p></div>
         ${form.notes ? `<div class="sum-box"><h4>Observações</h4><p>${esc(form.notes)}</p></div>` : ""}
@@ -735,7 +743,7 @@ window.TB_CATALOG = {
           ${d ? `<div class="row"><span>Entrega</span><span>A confirmar no WhatsApp</span></div>` : ""}
           <div class="row total"><span>Total${d ? " (sem entrega)" : ""}</span><b>${fmt(subtotal())}</b></div></div>
         <div id="orderErr" class="order-err" role="alert" hidden></div>
-        <p class="ph" style="margin-top:10px">O pedido fica pendente até o restaurante o confirmar. Nenhum pagamento é feito no site.</p>
+        <p class="ph" style="margin-top:10px">A escolha do método não confirma o pagamento. O restaurante verificará o recebimento e actualizará o estado no sistema.</p>
         <div class="actions"><button class="btn btn-ghost" data-prev>Voltar</button><button class="btn btn-wa" id="confirmBtn">Confirmar pelo WhatsApp</button></div></div>`;
     }
   }
@@ -758,6 +766,7 @@ window.TB_CATALOG = {
     if (e.target.closest("[data-next]")) { if (validate(step)) { dir = "fwd"; step++; renderCart(); $("#win-cart").scrollTop = 0; } }
     else if (e.target.closest("[data-prev]")) { validate(step) || 0; dir = "back"; step--; renderCart(); $("#win-cart").scrollTop = 0; }
     else if (e.target.closest("[data-type]")) { form.type = e.target.closest("[data-type]").dataset.type; saveForm(); dir = "fwd"; renderCart(); }
+    else if (e.target.matches('input[name="payment_method"]')) { form.payment_method = e.target.value; saveForm(); }
     else if (e.target.closest("#confirmBtn")) confirmOrder();
   });
   $("#cartPane").addEventListener("input", e => {
@@ -787,7 +796,7 @@ window.TB_CATALOG = {
     const d = form.type === "delivery";
     const L = [];
     L.push("*NOVO PEDIDO — TONGA'S BBQ*", "Pedido: *" + info.number + "*", "", "Cliente: " + form.name, "Contacto: " + form.phone,
-      "Modalidade: " + (d ? "Delivery" : "Levantamento no restaurante"), "Hora pretendida: " + (form.time || defaultTime()));
+      "Modalidade: " + (d ? "Delivery" : "Levantamento no restaurante"), "Hora pretendida: " + (form.time || defaultTime()), "Pagamento escolhido: " + ({cash:"Dinheiro",mpesa:"M-Pesa",emola:"e-Mola",bank_transfer:"Transferência bancária"}[form.payment_method] || form.payment_method));
     if (d) { L.push("Endereço: " + form.address, "Bairro: " + form.neighborhood); if (form.reference) L.push("Referência: " + form.reference); if (form.instructions) L.push("Instruções: " + form.instructions); }
     L.push("", "*Itens*"); info.items.forEach(i => L.push(i.qty + "x " + i.name + " — " + fmt(i.subtotal)));
     L.push("", "Subtotal: " + fmt(info.subtotal));
@@ -807,9 +816,9 @@ window.TB_CATALOG = {
     const btn = $("#confirmBtn"); btn.disabled = true; btn.textContent = "A enviar…"; const eb = $("#orderErr"); if (eb) eb.hidden = true;
     try {
       const info = await API.createOrder({
-        token: token(JSON.stringify([form.name, form.phone, form.type, form.address, form.notes, form.time, L.map(({ p, q }) => p.slug + ":" + q)])), customer: { name: form.name, phone: normPhone(form.phone) }, type: form.type,
+        token: token(JSON.stringify([form.name, form.phone, form.type, form.address, form.notes, form.time, form.payment_method, L.map(({ p, q }) => p.slug + ":" + q)])), customer: { name: form.name, phone: normPhone(form.phone) }, type: form.type,
         delivery: { address: form.address, neighborhood: form.neighborhood, reference: form.reference, instructions: form.instructions },
-        notes: "Hora pretendida: " + form.time + (form.notes ? " | " + form.notes : ""), items: L.map(({ p, q }) => ({ slug: p.slug, id: p.id, name: p.name, price: p.price, qty: q }))
+        notes: "Hora pretendida: " + form.time + (form.notes ? " | " + form.notes : ""), payment_method: form.payment_method, items: L.map(({ p, q }) => ({ slug: p.slug, id: p.id, name: p.name, price: p.price, qty: q }))
       });
       const url = waUrl(waText(info));
       doneInfo = { number: info.number, url, stored: info.stored };
