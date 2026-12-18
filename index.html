@@ -827,7 +827,7 @@ window.TB_CATALOG = {
     pane.innerHTML = `<div class="done"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.500 19 7"/></svg></div>
       <h3 class="display">Quase lá!</h3><div class="ordno">${esc(doneInfo.number)}</div>
       ${doneInfo.stored ? `<p class="lead" style="color:#7be3a0">✓ Pedido registado no sistema.</p>` : ""}<p class="lead">Envia a mensagem no WhatsApp para o restaurante confirmar o teu pedido. Até lá, o estado é <b style="color:#fff">pendente de confirmação</b>.</p>
-      <div class="actions" style="flex-direction:column"><a class="btn btn-wa" href="${esc(doneInfo.url)}" target="_blank" rel="noopener">Abrir WhatsApp</a>
+      <div class="actions" style="flex-direction:column"><a class="btn btn-wa" href="${esc(doneInfo.url)}">Abrir WhatsApp</a>
       <button class="btn btn-ghost" id="newOrder">Fazer novo pedido</button></div></div>`;
     $("#newOrder").onclick = () => { doneInfo = null; step = 1; go("menu"); };
   }
