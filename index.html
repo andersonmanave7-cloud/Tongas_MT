@@ -205,6 +205,11 @@ section.block{padding:58px 0 0}
 .sum-box{padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
 .sum-box h4{font-size:11px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;margin-bottom:8px}
 .sum-box p{font-size:14px;line-height:1.6;color:#e6e1e1}
+.sum-box .payment-choice{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin-top:9px;padding:13px 15px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.035);color:#f5eeee;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.sum-box .payment-choice:hover{border-color:rgba(255,112,38,.55);background:rgba(255,112,38,.07)}
+.sum-box .payment-choice:has(input:checked){border-color:var(--orange);background:linear-gradient(100deg,rgba(217,39,56,.2),rgba(255,112,38,.1));box-shadow:0 0 0 2px rgba(255,112,38,.1)}
+.sum-box .payment-choice input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--orange)}
+.sum-box .payment-choice + .ph{display:block;margin-top:14px;line-height:1.6}
 .done{text-align:center;padding:30px 4px}
 .done .check{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:rgba(31,168,85,.15);border:2px solid #1fa855;animation:pop .6s var(--ease) both}
 .done .check svg{width:46px;height:46px;stroke:#3ddc84;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .6s .3s var(--ease) forwards}
