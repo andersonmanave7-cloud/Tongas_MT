@@ -805,7 +805,6 @@ window.TB_CATALOG = {
     form.notes = ($("#in-notes") || {}).value || form.notes; if (!form.time) form.time = defaultTime(); saveForm();
     submitting = true;
     const btn = $("#confirmBtn"); btn.disabled = true; btn.textContent = "A enviar…"; const eb = $("#orderErr"); if (eb) eb.hidden = true;
-    const popup = window.open("", "_blank"); // abre já (gesto do utilizador) para o WhatsApp não ser bloqueado
     try {
       const info = await API.createOrder({
         token: token(JSON.stringify([form.name, form.phone, form.type, form.address, form.notes, form.time, L.map(({ p, q }) => p.slug + ":" + q)])), customer: { name: form.name, phone: normPhone(form.phone) }, type: form.type,
@@ -816,10 +815,8 @@ window.TB_CATALOG = {
       doneInfo = { number: info.number, url, stored: info.stored };
       cart = {}; saveCart(); updateBadge(); catalog.products.forEach(p => syncCard(p.slug));
       try { sessionStorage.removeItem("tb_token"); } catch (e) {}
-      if (popup) popup.location.href = url;
       step = 1; renderCart();
     } catch (err) {
-      if (popup) popup.close();
       console.error(err);
       const msg = orderError(err); showOrderError(msg); toast(msg);
       btn.disabled = false; btn.textContent = "Confirmar pelo WhatsApp";
